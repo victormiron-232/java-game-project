@@ -1,4 +1,5 @@
 package MainMenu;
+import HartaLvl1.MainHarta1;
 
 import javax.swing.*;
 import java.awt.*;
@@ -18,7 +19,7 @@ public class MainMenu extends JFrame {
         // Incarcam imaginea de fundal
         final BufferedImage backgroundImage;
         try {
-            backgroundImage = ImageIO.read(getClass().getResource("/img/sword2.png")); // imagine din package Img
+            backgroundImage = ImageIO.read(new File("src/img/sword2.png")); // imagine din package Img
         } catch (IOException e) {
             throw new RuntimeException("Nu pot încărca imaginea de fundal!", e);
         }
@@ -47,7 +48,7 @@ public class MainMenu extends JFrame {
         JButton startButton = createStyledButton("New Game");
         startButton.addActionListener(e -> {
             saveProgress(1);
-            startLevel(1);
+            startGame(1); // înlocuit startLevel
         });
 
         // Buton Continue Game
@@ -58,7 +59,7 @@ public class MainMenu extends JFrame {
         JButton exitButton = createStyledButton("Exit Game");
         exitButton.addActionListener(e -> System.exit(0));
 
-        // Add in panou
+        // Adăugare componente
         panel.add(title);
         panel.add(startButton);
         panel.add(continueButton);
@@ -79,14 +80,14 @@ public class MainMenu extends JFrame {
         button.setFocusPainted(false);
         button.setBorder(BorderFactory.createLineBorder(Color.WHITE, 2));
 
-        // Efect de hover (iluminare)
-        button.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseEntered(java.awt.event.MouseEvent evt) {
+        // Efect hover
+        button.addMouseListener(new MouseAdapter() {
+            public void mouseEntered(MouseEvent evt) {
                 button.setForeground(Color.YELLOW);
                 button.setBorder(BorderFactory.createLineBorder(Color.ORANGE, 2));
             }
 
-            public void mouseExited(java.awt.event.MouseEvent evt) {
+            public void mouseExited(MouseEvent evt) {
                 button.setForeground(Color.WHITE);
                 button.setBorder(BorderFactory.createLineBorder(Color.WHITE, 2));
             }
@@ -95,26 +96,27 @@ public class MainMenu extends JFrame {
         return button;
     }
 
-    private void startLevel(int level) {
-        getContentPane().removeAll();
-        JLabel label = new JLabel("Level " + level + " starts here!", SwingConstants.CENTER);
-        label.setFont(new Font("Arial", Font.BOLD, 28));
-        label.setForeground(Color.WHITE);
+    // ADAUGAT: Metoda corectă pentru a porni harta reală
+    private void startGame(int level) {
+        dispose(); // Închidem meniul principal
 
-        JPanel panel = new JPanel();
-        panel.setBackground(Color.BLACK);
-        panel.setLayout(new BorderLayout());
-        panel.add(label, BorderLayout.CENTER);
+        JFrame frame = new JFrame("Harta cu Tile-uri");
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-        setContentPane(panel);
-        revalidate();
-        repaint();
+        MainHarta1 panel = new MainHarta1(); // clasa care desenează harta
+        panel.setPreferredSize(new Dimension(960, 960));
+
+        JScrollPane scrollPane = new JScrollPane(panel);
+        frame.setContentPane(scrollPane);
+
+        frame.pack();
+        frame.setVisible(true);
     }
 
     private void continueGame() {
         int level = loadProgress();
         if (level > 0) {
-            startLevel(level);
+            startGame(level);
         } else {
             JOptionPane.showMessageDialog(this, "No saved game found.");
         }
