@@ -5,185 +5,228 @@ import java.io.File;
 import java.io.IOException;
 
 public class Player {
-    private int x, y; // Coordonatele player-ului în pixeli
-
-    // Sprite-uri pentru fiecare direcție
+    private int x = 10, y = 70;
     private BufferedImage idleDown, idleUp, idleLeft, idleRight;
     private BufferedImage walkDownFrame1, walkDownFrame4;
     private BufferedImage walkUpFrame1, walkUpFrame4;
     private BufferedImage walkLeftFrame1, walkLeftFrame4;
     private BufferedImage walkRightFrame1, walkRightFrame4;
+    private BufferedImage attackRightFrame, attackLeftFrame;
+    private BufferedImage currentFrame;
+    private long lastFrameChangeTime;
+    private int animationPhase = 0;
+    private boolean isMoving = false, isAttacking = false;
+    private String currentDirection = "right";
 
-    private BufferedImage currentFrame; // Frame-ul curent desenat
-    private long lastFrameChangeTime; // Timpul ultimului schimb de frame
-    private int animationPhase = 0; // 0 = idle, 1 = picior drept, 2 = picior stâng
-    private boolean isMoving = false; // Indică dacă player-ul se mișcă
-    private String currentDirection = "right"; // Direcția curentă (default: right)
+    // viaţă
+    private final int maxHealth = 10;
+    private int health = maxHealth;
+
+    // ✅ Adăugat: dimensiuni hartă pentru a limita mișcarea
+    private int mapWidth = Integer.MAX_VALUE;
+    private int mapHeight = Integer.MAX_VALUE;
 
     public Player() {
-        // Poziția inițială pe hartă (pixel 0,0)
-        this.x = 10;
-        this.y = 70;
         loadSprites();
-        currentFrame = idleRight; // Începem cu idle pentru direcția dreapta
+        currentFrame = idleRight;
     }
 
     private void loadSprites() {
         try {
-            // Încarcă doar primul frame din fiecare spritesheet de idle
-            BufferedImage idleDownSheet = ImageIO.read(new File("player/Char_idle_down (2).png"));
-            idleDown = idleDownSheet.getSubimage(0, 0, 16, 16); // Primul frame pentru idle jos
+            BufferedImage sheet;
 
-            BufferedImage idleUpSheet = ImageIO.read(new File("player/Char_idle_up.png"));
-            idleUp = idleUpSheet.getSubimage(0, 0, 17, 16); // Primul frame pentru idle sus
+            sheet = ImageIO.read(new File("player/Char_idle_down (2).png"));
+            idleDown = sheet.getSubimage(0, 0, 16, 16);
+            sheet = ImageIO.read(new File("player/Char_idle_up.png"));
+            idleUp = sheet.getSubimage(0, 0, 17, 16);
+            sheet = ImageIO.read(new File("player/Char_idle_left.png"));
+            idleLeft = sheet.getSubimage(0, 0, 16, 16);
+            sheet = ImageIO.read(new File("player/Char_idle_right.png"));
+            idleRight = sheet.getSubimage(0, 0, 16, 16);
 
-            BufferedImage idleLeftSheet = ImageIO.read(new File("player/Char_idle_left.png"));
-            idleLeft = idleLeftSheet.getSubimage(0, 0, 16, 16); // Primul frame pentru idle stânga
+            sheet = ImageIO.read(new File("player/Char_walk_down (2).png"));
+            walkDownFrame1 = sheet.getSubimage(0, 0, 16, 16);
+            walkDownFrame4 = sheet.getSubimage(48, 0, 16, 16);
+            sheet = ImageIO.read(new File("player/Char_walk_up (1).png"));
+            walkUpFrame1 = sheet.getSubimage(0, 0, 17, 16);
+            walkUpFrame4 = sheet.getSubimage(48, 0, 17, 16);
+            sheet = ImageIO.read(new File("player/Char_walk_left.png"));
+            walkLeftFrame1 = sheet.getSubimage(0, 0, 16, 16);
+            walkLeftFrame4 = sheet.getSubimage(48, 0, 16, 16);
+            sheet = ImageIO.read(new File("player/Char_walk_right (1).png"));
+            walkRightFrame1 = sheet.getSubimage(32, 0, 17, 16);
+            walkRightFrame4 = sheet.getSubimage(80, 0, 16, 16);
 
-            BufferedImage idleRightSheet = ImageIO.read(new File("player/Char_idle_right.png"));
-            idleRight = idleRightSheet.getSubimage(0, 0, 16, 16); // Primul frame pentru idle dreapta
+            sheet = ImageIO.read(new File("player/Char_atk_right.png"));
+            attackRightFrame = sheet.getSubimage(32, 0, 16, 18);
 
-            BufferedImage walkDownSheet = ImageIO.read(new File("player/Char_walk_down (2).png"));
-            walkDownFrame1 = walkDownSheet.getSubimage(0, 0, 16, 16); // Primul frame (picior drept)
-            walkDownFrame4 = walkDownSheet.getSubimage(48, 0, 16, 16); // Al patrulea frame (picior stâng)
+            sheet = ImageIO.read(new File("player/Char_atk_left.png"));
+            attackLeftFrame = sheet.getSubimage(32, 0, 16, 18);
 
-            BufferedImage walkUpSheet = ImageIO.read(new File("player/Char_walk_up (1).png"));
-            walkUpFrame1 = walkUpSheet.getSubimage(0, 0, 17, 16); // Primul frame (picior drept)
-            walkUpFrame4 = walkUpSheet.getSubimage(48, 0, 17, 16); // Al patrulea frame (picior stâng)
-
-            BufferedImage walkLeftSheet = ImageIO.read(new File("player/Char_walk_left.png"));
-            walkLeftFrame1 = walkLeftSheet.getSubimage(0, 0, 16, 16); // Primul frame (picior drept)
-            walkLeftFrame4 = walkLeftSheet.getSubimage(48, 0, 16, 16); // Al patrulea frame (picior stâng)
-
-            BufferedImage walkRightSheet = ImageIO.read(new File("player/Char_walk_right (1).png"));
-            walkRightFrame1 = walkRightSheet.getSubimage(32, 0, 17, 16); // Primul frame (picior drept)
-            walkRightFrame4 = walkRightSheet.getSubimage(80, 0, 16, 16); // Al patrulea frame (picior stâng)
         } catch (IOException e) {
-            System.out.println(" Nu pot încărca sprite-urile pentru player.");
+            System.err.println("Nu pot încărca sprite-urile pentru player.");
             e.printStackTrace();
         }
     }
 
     public void moveDown() {
-        y += 16; // Mișcă player-ul în jos pe grilă
+        // ✅ Previne ieșirea în jos
+        if (y + 32 < mapHeight) y += 16;
         startMoving("down");
     }
 
     public void moveUp() {
-        y -= 16; // Mișcă player-ul în sus pe grilă
+        // ✅ Previne ieșirea în sus
+        if (y > 0) y -= 16;
         startMoving("up");
     }
 
     public void moveLeft() {
-        x -= 16; // Mișcă player-ul în stânga pe grilă
+        // ✅ Previne ieșirea în stânga
+        if (x > 0) x -= 16;
         startMoving("left");
     }
 
     public void moveRight() {
-        x += 16; // Mișcă player-ul în dreapta pe grilă
+        // ✅ Previne ieșirea în dreapta
+        if (x + 32 < mapWidth) x += 16;
         startMoving("right");
     }
 
     private void startMoving(String direction) {
-        boolean wasIdle = !isMoving; // Verificăm dacă player-ul era idle
-        isMoving = true; // Setăm că player-ul se mișcă
-        currentDirection = direction; // Setăm direcția curentă
-        if (wasIdle) {
-            // Dacă player-ul pornește din idle, setăm animația să înceapă cu picior drept
-            animationPhase = 1; // Începem cu picior drept
+        if (!isMoving) animationPhase = 1;
+        isMoving = true;
+        currentDirection = direction;
+        updateAnimation();
+    }
+
+    public void startAttack() {
+        isAttacking = true;
+        switch (currentDirection) {
+            case "left" -> currentFrame = attackLeftFrame;
+            case "right" -> currentFrame = attackRightFrame;
+            case "up", "down" -> {
+                currentFrame = attackRightFrame;
+                currentDirection = "right";
+            }
         }
-        updateAnimation(); // Actualizăm animația
+    }
+
+    public void stopAttack() {
+        isAttacking = false;
+        animationPhase = 0;
+        setIdleFrame();
     }
 
     private void updateAnimation() {
-        long currentTime = System.currentTimeMillis();
-        // Întârzierea între cadre (în ms)
-        int frameDelay = 200;
-        if (currentTime - lastFrameChangeTime > frameDelay) {
-            if (isMoving) {
-                // Alternăm între fazele animației
-                switch (animationPhase) {
-                    case 0: // Idle
-                        setIdleFrame();
-                        animationPhase = 1; // Trecem la picior drept
-                        break;
-                    case 1: // Picior drept
-                        setWalkingFrame1();
-                        animationPhase = 2; // Trecem la picior stâng
-                        break;
-                    case 2: // Picior stâng
-                        setWalkingFrame4();
-                        animationPhase = 0; // Trecem înapoi la idle
-                        break;
-                }
-                lastFrameChangeTime = currentTime;
+        if (isAttacking) {
+            if (currentDirection.equals("left")) {
+                currentFrame = attackLeftFrame;
             } else {
-                // Dacă nu se mișcă, afișăm frame-ul idle
+                currentFrame = attackRightFrame;
+            }
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now - lastFrameChangeTime > 200) {
+            if (isMoving) {
+                switch (animationPhase) {
+                    case 0 -> { setIdleFrame(); animationPhase = 1; }
+                    case 1 -> { setWalkingFrame1(); animationPhase = 2; }
+                    case 2 -> { setWalkingFrame4(); animationPhase = 0; }
+                }
+            } else {
                 setIdleFrame();
             }
+            lastFrameChangeTime = now;
         }
     }
 
     private void setIdleFrame() {
         switch (currentDirection) {
-            case "down":
-                currentFrame = idleDown;
-                break;
-            case "up":
-                currentFrame = idleUp;
-                break;
-            case "left":
-                currentFrame = idleLeft;
-                break;
-            case "right":
-                currentFrame = idleRight;
-                break;
+            case "down" -> currentFrame = idleDown;
+            case "up" -> currentFrame = idleUp;
+            case "left" -> currentFrame = idleLeft;
+            case "right" -> currentFrame = idleRight;
         }
     }
 
     private void setWalkingFrame1() {
         switch (currentDirection) {
-            case "down":
-                currentFrame = walkDownFrame1;
-                break;
-            case "up":
-                currentFrame = walkUpFrame1;
-                break;
-            case "left":
-                currentFrame = walkLeftFrame1;
-                break;
-            case "right":
-                currentFrame = walkRightFrame1;
-                break;
+            case "down" -> currentFrame = walkDownFrame1;
+            case "up" -> currentFrame = walkUpFrame1;
+            case "left" -> currentFrame = walkLeftFrame1;
+            case "right" -> currentFrame = walkRightFrame1;
         }
     }
 
     private void setWalkingFrame4() {
         switch (currentDirection) {
-            case "down":
-                currentFrame = walkDownFrame4;
-                break;
-            case "up":
-                currentFrame = walkUpFrame4;
-                break;
-            case "left":
-                currentFrame = walkLeftFrame4;
-                break;
-            case "right":
-                currentFrame = walkRightFrame4;
-                break;
+            case "down" -> currentFrame = walkDownFrame4;
+            case "up" -> currentFrame = walkUpFrame4;
+            case "left" -> currentFrame = walkLeftFrame4;
+            case "right" -> currentFrame = walkRightFrame4;
         }
     }
 
     public void stopMoving() {
-        isMoving = false; // Player-ul nu mai merge
-        animationPhase = 0; // Resetăm faza animației la idle
-        setIdleFrame(); // Setăm frame-ul curent pe idle
+        isMoving = false;
+        animationPhase = 0;
+        setIdleFrame();
     }
 
+    public void takeDamage(int dmg) {
+        health -= dmg;
+        if (health < 0) health = 0;
+    }
+
+    public boolean isAlive() { return health > 0; }
+    public void restoreHealth() { health = maxHealth; }
+
     public void draw(Graphics g) {
-        if (currentFrame != null) {
-            g.drawImage(currentFrame, x, y, 32, 32, null); // Sprite-ul este redimensionat la 32x32
+        if (currentFrame == null) return;
+
+        // health bar
+        int barWidth = 32, barHeight = 4;
+        g.setColor(Color.RED);
+        g.fillRect(x, y - 6, barWidth, barHeight);
+        g.setColor(Color.GREEN);
+        int hpWidth = (int)((health / (float)maxHealth) * barWidth);
+        g.fillRect(x, y - 6, hpWidth, barHeight);
+
+        // desen personaj
+        if (isAttacking) {
+            int w = currentFrame.getWidth(), h = currentFrame.getHeight();
+            g.drawImage(currentFrame, x, y - 1, x + w * 2, y - 1 + h * 2, 0, 0, w, h, null);
+        } else {
+            g.drawImage(currentFrame, x, y, 32, 32, null);
         }
+    }
+
+    public Rectangle getBounds() { return new Rectangle(x, y, 32, 32); }
+
+    public int getX() { return x; }
+    public int getY() { return y; }
+    public int getHealth() { return health; }
+
+    public void setX(int x) { this.x = x;}
+    public void setY(int y) { this.y = y; }
+    public void setHealth(int health) { this.health = health; }
+
+    public void setPosition(int x, int y) {
+        // ⛔ Poate fi folosită de inițializare, deci fără limitări aici
+        this.x = x;
+        this.y = y;
+    }
+
+    public void setDirection(String dir) {
+        currentDirection = dir;
+        stopMoving();
+    }
+
+    // ✅ Metodă nouă: se apelează din Game pentru a seta dimensiunea hărții curente
+    public void setMapSize(int width, int height) {
+        this.mapWidth = width;
+        this.mapHeight = height;
     }
 }
