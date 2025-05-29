@@ -27,10 +27,9 @@ public class Heart {
         }
     }
 
-    // 🆕 Getteri necesari pentru salvare
+    // Getteri necesari pentru salvare
     public int getX() { return x; }
     public int getY() { return y; }
-
     public Rectangle getBounds() {
         return new Rectangle(x, y, 32, 32);
     }

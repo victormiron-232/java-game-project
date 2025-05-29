@@ -46,12 +46,11 @@ public class Goblin {
         setIdleFrame();
     }
 
-    public void setPanel(JPanel panel) {
-        this.panel = panel;
-    }
+    public void setPanel(JPanel panel) { this.panel = panel; }
 
     public void update(Player player) {
         if (!isAlive) return;
+
         long now = System.currentTimeMillis();
 
         double dx = player.getX() - x;
@@ -62,9 +61,11 @@ public class Goblin {
             if (now - lastMoveTime > moveCooldown) {
                 if (distance <= detectionRange) {
                     if (Math.abs(dx) > Math.abs(dy)) {
-                        if (dx > 0) moveRight(); else moveLeft();
+                        if (dx > 0) moveRight();
+                        else moveLeft();
                     } else {
-                        if (dy > 0) moveDown(); else moveUp();
+                        if (dy > 0) moveDown();
+                        else moveUp();
                     }
                 } else {
                     if (random.nextInt(100) < 50) {
@@ -213,8 +214,10 @@ public class Goblin {
 
     public void draw(Graphics g) {
         if (!isAlive || currentFrame == null) return;
+
         int barW = 32, barH = 4;
         int barX = x + (64 - barW) / 2, barY = y - 10;
+
         g.setColor(Color.RED);
         g.fillRect(barX, barY, barW, barH);
         g.setColor(Color.GREEN);

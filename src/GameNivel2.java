@@ -13,22 +13,24 @@ public class GameNivel2 extends JPanel {
     private int[][] tileLayer = HartaNivel2.MATRICE;
     private long[][] obiecteLayer;
     private HashMap<Integer, BufferedImage> tiles = new HashMap<>();
+
     private Player player;
     private ArrayList<Heart> hearts;
     private ArrayList<Key> keys;
     private ArrayList<Skeleton> skeletons;
 
-    // 🔁 Coordonate salvate
+    // Coordonate salvate
     private List<int[]> collectedHeartsCoords = new ArrayList<>();
     private List<int[]> collectedKeysCoords = new ArrayList<>();
 
     private int keysCollected = 0;
     private Timer timer;
-    private boolean gameOverShown = false; // 🟥 Flag pentru declanșare Game Over
+    private boolean gameOverShown = false; // Flag pentru declanșare Game Over
+
     private int cameraX = 0;
     private int cameraY = 0;
 
-    // 🔑 Cheie colectabilă
+    // Cheie colectabilă
     private static class Key {
         int x, y;
         Key(int tileX, int tileY, int tileSize) {
@@ -40,36 +42,34 @@ public class GameNivel2 extends JPanel {
         int[] getCoord() { return new int[]{x, y}; }
     }
 
-    // 🔹 Constructor pentru joc nou
+    // Constructor pentru joc nou
     public GameNivel2() {
         init(false);
     }
 
-    // 🔹 Constructor pentru joc din salvare
+    // Constructor pentru joc din salvare
     public GameNivel2(boolean loadFromSave) {
         init(loadFromSave);
     }
 
-    // 🔁 Inițializare comună
+    // Inițializare comună
     private void init(boolean loadFromSave) {
         this.gameOverShown = false;
 
         // Clonăm obiecteLayer
         long[][] src = HartaNivel2.OBIECTE;
         obiecteLayer = new long[src.length][];
-        for (int y = 0; y < src.length; y++) {
-            obiecteLayer[y] = src[y].clone();
-        }
+        for (int y = 0; y < src.length; y++) { obiecteLayer[y] = src[y].clone(); }
 
-        // 🟢 Încărcare din salvare sau joc nou
+        // Încărcare din salvare sau joc nou
         if (loadFromSave) {
             player = SaveManager.loadPlayerLevel2();
             skeletons = new ArrayList<>(SaveManager.loadSkeletons());
             collectedHeartsCoords = SaveManager.loadCollectedObjects("heart");
             collectedKeysCoords = SaveManager.loadCollectedObjects("key");
-            keysCollected = collectedKeysCoords.size(); // ✅ restaurăm numărul de chei
+            keysCollected = collectedKeysCoords.size(); // restaurăm numărul de chei
             if (player.getHealth() <= 0) {
-                System.out.println("⚠️ Player avea HP 0 în salvare. Corectăm la 1.");
+                System.out.println("Player avea HP 0 în salvare. Corectăm la 1.");
                 player.setHealth(1);
             }
         } else {
@@ -88,7 +88,7 @@ public class GameNivel2 extends JPanel {
 
         player.setMapSize(tileLayer[0].length * tileSize, tileLayer.length * tileSize);
 
-        // ❤️ Inimi
+        // Inimi
         hearts = new ArrayList<>();
         int[][] heartCoords = {
                 {140, 450}, {360, 650}, {620, 200}, {650, 650}
@@ -98,7 +98,7 @@ public class GameNivel2 extends JPanel {
             if (!colectata) hearts.add(new Heart(coord[0], coord[1]));
         }
 
-        // 🗝️ Chei
+        // Chei
         keys = new ArrayList<>();
         for (int y = 0; y < obiecteLayer.length; y++) {
             for (int x = 0; x < obiecteLayer[y].length; x++) {
@@ -106,13 +106,15 @@ public class GameNivel2 extends JPanel {
                     Key k = new Key(x, y, tileSize);
                     int[] kc = k.getCoord();
                     boolean colectata = collectedKeysCoords.stream().anyMatch(c -> c[0] == kc[0] && c[1] == kc[1]);
-                    if (!colectata) keys.add(k);
+                    if (!colectata) {
+                        keys.add(k);
+                    }
                     obiecteLayer[y][x] = 0;
                 }
             }
         }
 
-        // 🧱 Tiles
+        // Tiles
         try {
             BufferedImage sheet = ImageIO.read(new File("tileset_nivel2/default_tiles_x.png"));
             int cols = sheet.getWidth() / tileSize;
@@ -127,11 +129,11 @@ public class GameNivel2 extends JPanel {
             e.printStackTrace();
         }
 
-        // 🎮 Tastatură
+        // Tastatură
         setFocusable(true);
-        addKeyListener(new Keyboard(player, null, skeletons, this, 32));
+        addKeyListener(new Keyboard(player, null, skeletons, null,this, 32));
 
-        // 💾 ESC = Salvare și revenire la meniu
+        // ESC = Salvare și revenire la meniu
         addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
@@ -155,13 +157,13 @@ public class GameNivel2 extends JPanel {
             }
         });
 
-        // 🔄 Timer logic joc
+        // Timer logic joc
         timer = new Timer(100, evt -> {
             if (gameOverShown) return;
 
             for (Skeleton s : skeletons) s.update(player);
 
-            // ❤️ Coliziune cu inimi
+            // Coliziune cu inimi
             hearts.removeIf(h -> {
                 if (h.getBounds().intersects(player.getBounds())) {
                     player.restoreHealth();
@@ -171,7 +173,7 @@ public class GameNivel2 extends JPanel {
                 return false;
             });
 
-            // 🗝️ Coliziune cu chei
+            // Coliziune cu chei
             keys.removeIf(k -> {
                 if (k.getBounds().intersects(player.getBounds())) {
                     keysCollected++;
@@ -184,7 +186,7 @@ public class GameNivel2 extends JPanel {
             int px = player.getX() / tileSize;
             int py = player.getY() / tileSize;
 
-            // ☠️ Tile Game Over
+            // Tile Game Over
             if (px >= 0 && py >= 0 &&
                     py < obiecteLayer.length && px < obiecteLayer[0].length &&
                     obiecteLayer[py][px] == 3) {
@@ -192,7 +194,7 @@ public class GameNivel2 extends JPanel {
                 return;
             }
 
-            // ⏭️ Trecere la Nivel 3
+            // Trecere la Nivel 3
             if (px >= 0 && py >= 0 &&
                     py < tileLayer.length && px < tileLayer[0].length &&
                     tileLayer[py][px] == 4) {
@@ -200,7 +202,7 @@ public class GameNivel2 extends JPanel {
                 return;
             }
 
-            // 💀 Player mort
+            // Player mort
             if (!player.isAlive()) {
                 triggerGameOver();
                 return;
@@ -211,9 +213,7 @@ public class GameNivel2 extends JPanel {
         timer.start();
     }
 
-    public void setGameOver(boolean value) {
-        this.gameOverShown = value;
-    }
+    public void setGameOver(boolean value) { this.gameOverShown = value; }
 
     private void switchToNivel3() {
         JFrame frame = (JFrame) SwingUtilities.getWindowAncestor(this);
@@ -229,17 +229,17 @@ public class GameNivel2 extends JPanel {
     }
 
     private void triggerGameOver() {
-        System.out.println("🚨 GameOver triggered | HP: " + player.getHealth() + " | isAlive: " + player.isAlive());
+        System.out.println("GameOver triggered | HP: " + player.getHealth() + " | isAlive: " + player.isAlive());
         gameOverShown = true;
         timer.stop();
         Window w = SwingUtilities.getWindowAncestor(this);
-        if (w != null) w.dispose();
-        new GameOverMenu(true);
+        if (w != null) {
+            w.dispose();
+        }
+        new GameOverMenu(true, false);
     }
 
-    public boolean hasKey() {
-        return keysCollected > 0;
-    }
+    public boolean hasKey() { return keysCollected > 0; }
 
     @Override
     protected void paintComponent(Graphics g) {
@@ -281,7 +281,7 @@ public class GameNivel2 extends JPanel {
         for (Skeleton s : skeletons) s.draw(g2d);
         player.draw(g2d);
 
-        // 🌫️ FOG of WAR
+        // FOG of WAR
         Graphics2D gFog = (Graphics2D) g.create();
         int cx = player.getX() - cameraX + tileSize / 2;
         int cy = player.getY() - cameraY + tileSize / 2;
@@ -302,8 +302,10 @@ public class GameNivel2 extends JPanel {
         SwingUtilities.invokeLater(() -> {
             JFrame f = new JFrame("Nivel 2");
             f.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
             GameNivel2 p = new GameNivel2();
             p.setPreferredSize(new Dimension(960, 960));
+
             f.setContentPane(p);
             f.pack();
             f.setLocationRelativeTo(null);

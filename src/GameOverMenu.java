@@ -6,11 +6,12 @@ import java.io.IOException;
 import javax.imageio.ImageIO;
 
 public class GameOverMenu extends JFrame {
-    public GameOverMenu(boolean diedInLevel2) {
+    public GameOverMenu(boolean diedInLevel2, boolean diedInLevel3) {
         setTitle("Game Over");
         setSize(800, 600);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
+
         BufferedImage backgroundImage;
         try {
             backgroundImage = ImageIO.read(new File("PozaMeniu/meniu.jpeg"));
@@ -39,29 +40,28 @@ public class GameOverMenu extends JFrame {
         newGameButton.addActionListener(e -> {
             dispose();
             SwingUtilities.invokeLater(() -> {
-                if (diedInLevel2) {
-                    // repornește nivelul 2
-                    JFrame frame = new JFrame("Nivel 2");
-                    frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+                JFrame frame;
+                if (diedInLevel3) {
+                    frame = new JFrame("Nivel 3");
+                    GameNivel3 lvl3 = new GameNivel3();
+                    lvl3.setPreferredSize(new Dimension(750, 750));
+                    frame.setContentPane(lvl3);
+                } else if (diedInLevel2) {
+                    frame = new JFrame("Nivel 2");
                     GameNivel2 lvl2 = new GameNivel2();
                     lvl2.setPreferredSize(new Dimension(960, 960));
-                    frame.setContentPane(new JScrollPane(lvl2));
-                    frame.pack();
-                    frame.setLocationRelativeTo(null);
-                    frame.setVisible(true);
-                    lvl2.requestFocusInWindow();
+                    frame.setContentPane(lvl2);
                 } else {
-                    // repornește nivelul 1
-                    JFrame frame = new JFrame("Legenda lui Arthur - Joc");
-                    frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+                    frame = new JFrame("Legenda lui Arthur - Joc");
                     Game gamePanel = new Game();
                     gamePanel.setPreferredSize(new Dimension(960, 960));
-                    frame.setContentPane(new JScrollPane(gamePanel));
-                    frame.pack();
-                    frame.setLocationRelativeTo(null);
-                    frame.setVisible(true);
-                    gamePanel.requestFocusInWindow();
+                    frame.setContentPane(gamePanel);
                 }
+
+                frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+                frame.pack();
+                frame.setLocationRelativeTo(null);
+                frame.setVisible(true);
             });
         });
 

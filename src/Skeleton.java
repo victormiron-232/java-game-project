@@ -28,7 +28,7 @@ public class Skeleton {
     private int health = maxHealth;
     private long lastAttackTime = 0;
 
-    // 🔹 Constructor standard (joc nou)
+    // Constructor standard (joc nou)
     public Skeleton(int startX, int startY) {
         this.x = startX;
         this.y = startY;
@@ -37,7 +37,7 @@ public class Skeleton {
         setFrame(1);
     }
 
-    // 🔹 Constructor pentru încărcare din salvare
+    // Constructor pentru încărcare din salvare
     public Skeleton(int startX, int startY, int health) {
         this.x = startX;
         this.y = startY;
@@ -46,7 +46,7 @@ public class Skeleton {
         setFrame(1);
     }
 
-    // 🔁 Încărcare sprite-uri din fișiere
+    // Încărcare sprite-uri din fișiere
     private void loadSprites() {
         try {
             sheetRight = ImageIO.read(new File("skeleton/Skel_walk_right.png"));
@@ -58,7 +58,7 @@ public class Skeleton {
         }
     }
 
-    // 🔁 Actualizare logică: mișcare, coliziuni, atac, animație
+    // Actualizare logică: mișcare, coliziuni, atac, animație
     public void update(Player player) {
         if (!isAlive()) return;
 
@@ -73,7 +73,7 @@ public class Skeleton {
                 player.isAlive()) {
             player.takeDamage(2);
             lastAttackTime = now;
-            System.out.println("💥 Skeleton a atacat playerul! HP: " + player.getHealth());
+            System.out.println("Skeleton a atacat playerul! HP: " + player.getHealth());
         }
 
         // 2. Mișcare către jucător dacă este în raza de detecție
@@ -97,7 +97,7 @@ public class Skeleton {
                     tx < 0 || tx >= HartaNivel2.MATRICE[0].length ||
                     HartaNivel2.MATRICE[ty][tx] == 2;
 
-            // 🔥 Nu mai evităm coliziunea cu jucătorul
+            // Nu mai evităm coliziunea cu jucătorul
             if (!wall) {
                 x = newX;
                 y = newY;
@@ -118,7 +118,7 @@ public class Skeleton {
         }
     }
 
-    // 🔁 Setează frame-ul curent pentru direcția de mers
+    // Setează frame-ul curent pentru direcția de mers
     private void setFrame(int frameIndex) {
         int subX = (frameIndex - 1) * (TILE_SIZE / 2);
         BufferedImage sheet = switch (direction) {
@@ -130,7 +130,7 @@ public class Skeleton {
         currentFrame = sheet.getSubimage(subX, 0, TILE_SIZE / 2, TILE_SIZE / 2);
     }
 
-    // 🔁 Desenează skeletonul și bara de viață
+    // Desenează skeletonul și bara de viață
     public void draw(Graphics g) {
         if (!isAlive()) return;
 
@@ -152,8 +152,8 @@ public class Skeleton {
     public int getY() { return y; }
     public int getHealth() { return health; }
     public void setHealth(int health) { this.health = health; }
-
     public Rectangle getBounds() { return new Rectangle(x, y, TILE_SIZE, TILE_SIZE); }
+
     public void takeDamage(int dmg) { health = Math.max(0, health - dmg); }
     public boolean isAlive() { return health > 0; }
 }

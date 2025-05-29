@@ -8,6 +8,7 @@ public class Keyboard implements KeyListener {
     private final Player player;
     private final ArrayList<Goblin> goblins;
     private final ArrayList<Skeleton> skeletons;
+    private final FinalBoss boss;
     private final JPanel panel;
     private final int tileSize;
     private static final int ATTACK_DAMAGE = 1;
@@ -15,11 +16,13 @@ public class Keyboard implements KeyListener {
     public Keyboard(Player player,
                     ArrayList<Goblin> goblins,
                     ArrayList<Skeleton> skeletons,
+                    FinalBoss boss,
                     JPanel panel,
                     int tileSize) {
         this.player = player;
         this.goblins = goblins;
         this.skeletons = skeletons;
+        this.boss = boss;
         this.panel = panel;
         this.tileSize = tileSize;
     }
@@ -51,6 +54,9 @@ public class Keyboard implements KeyListener {
                     }
                 }
             }
+            if (boss != null && boss.isAlive() && boss.getBounds().intersects(attackZone)) {
+                boss.takeDamage(ATTACK_DAMAGE);
+            }
             panel.repaint();
             return;
         }
@@ -71,12 +77,26 @@ public class Keyboard implements KeyListener {
                 tileSize
         );
 
-        // --- SPECIAL EXIT: Level 3 Casa → Level 3 ---
+        // --- GameNivel3Casa: Coliziune cu prințesa ---
         if (panel instanceof GameNivel3Casa) {
-            // the “third” obstacle in CollisionNivel3Casa is your bottom wall:
+            GameNivel3Casa casa = (GameNivel3Casa) panel;
+            Rectangle princessBounds = casa.getPrincessBounds();
+
+            Rectangle nextRect = new Rectangle(
+                    (int) nextBox.getX(),
+                    (int) nextBox.getY(),
+                    tileSize,
+                    tileSize
+            );
+
+            if (nextRect.intersects(princessBounds)) {
+                casa.pickUpKey();
+                return;
+            }
+
+            // Ieșire din casă
             Shape exitRect = CollisionNivel3Casa.OBSTACOLE.get(2);
             if (exitRect.intersects(nextBox)) {
-                // swap back to the main Level3 panel
                 SwingUtilities.invokeLater(() -> {
                     JFrame window = (JFrame) SwingUtilities.getWindowAncestor(panel);
                     if (window != null) {
@@ -125,8 +145,16 @@ public class Keyboard implements KeyListener {
             }
         }
 
-        // --- Level 3 open‐map collision (unchanged) ---
-        if (panel instanceof GameNivel3) {
+        // --- GameNivel3 cu poarta blocată pe tile ---
+        if (panel instanceof GameNivel3 g3) {
+            int nextTileX = (int) (nextBox.getX() / tileSize);
+            int nextTileY = (int) (nextBox.getY() / tileSize);
+
+            if (g3.shouldBlockMovement(nextTileX, nextTileY)) {
+                g3.showGateMessage();
+                return;
+            }
+
             for (Shape s : CollisionNivel3.OBSTACOLE) {
                 if (s.intersects(nextBox)) {
                     canMove = false;
@@ -175,6 +203,19 @@ public class Keyboard implements KeyListener {
             }
         }
 
+        // --- Boss ---
+        if (canMove && boss != null && boss.isAlive()) {
+            Rectangle nb = new Rectangle(
+                    (int) nextBox.getX(),
+                    (int) nextBox.getY(),
+                    tileSize,
+                    tileSize
+            );
+            if (nb.intersects(boss.getBounds())) {
+                canMove = false;
+            }
+        }
+
         // --- Finally move if allowed ---
         if (canMove) {
             if (dirX < 0) player.moveLeft();
@@ -182,7 +223,6 @@ public class Keyboard implements KeyListener {
             else if (dirY < 0) player.moveUp();
             else if (dirY > 0) player.moveDown();
         }
-
         panel.repaint();
     }
 

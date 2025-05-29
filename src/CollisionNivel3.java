@@ -3,6 +3,7 @@ import java.util.ArrayList;
 
 public class CollisionNivel3 {
     public static final ArrayList<Shape> OBSTACOLE = new ArrayList<>();
+    //public static final Rectangle POARTA = new Rectangle(375, 547, 50, 54);
 
     static {
         // --- RECTANGLES din objectgroup ---
@@ -38,5 +39,6 @@ public class CollisionNivel3 {
         OBSTACOLE.add(new Rectangle(513, 74, 20, 20));
         OBSTACOLE.add(new Rectangle((int)564.667, (int)205.167, 20, 20));
         OBSTACOLE.add(new Rectangle((int)538.667, (int)538.667, 20, 20));
+        // OBSTACOLE.add(POARTA);
     }
 }

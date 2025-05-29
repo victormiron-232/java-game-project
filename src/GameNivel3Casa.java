@@ -10,79 +10,131 @@ public class GameNivel3Casa extends JPanel {
     private int[][] tileLayer = HartaNivel3Casa.MATRICE;
     private long[][] obiecteLayer = HartaNivel3Casa.OBIECTE;
     private HashMap<Integer, BufferedImage> tiles = new HashMap<>();
+
     private final Player player;
     private Timer timer;
 
     // === Prințesa ===
     private BufferedImage princessSprite;
     private BufferedImage princessFrame;
-    private final int princessX = 14 * tileSize;  // poziție: tile (14, 4)
+    private final int princessX = 14 * tileSize;
     private final int princessY = 4 * tileSize;
 
-    private int cameraX = 0; // 👁️ cameră orizontală
-    private int cameraY = 0; // 👁️ cameră verticală
+    private int cameraX = 0;
+    private int cameraY = 0;
 
-    // ✅ Coordonatele de revenire pe hartă
+    // Coordonatele de revenire pe hartă
     private final int returnX;
     private final int returnY;
 
-    // ✅ Constructor cu instanță Player și poziție (venite din GameNivel3)
+    // === Cheia ===
+    private boolean hasKey = false;
+    private boolean showKeyMessage = false;
+    private long keyMessageStartTime;
+
+    // Constructor cu instanță Player și poziție (venite din GameNivel3)
     public GameNivel3Casa(Player player, int x, int y) {
-        this.player = player;  // 🔁 Refolosim instanța existentă de player
+        this.player = player;
         this.returnX = x;
         this.returnY = y;
 
-        loadTiles();     // încarcă tilesetul interior
-        loadPrincess();  // încarcă sprite-ul prințesei
+        loadTiles();
+        loadPrincess();
 
-        // ✅ Setăm poziția în interiorul casei (aproape de ușă)
-        player.setPosition(16 * tileSize, 26 * tileSize);
-        player.setDirection("up"); // în mod natural, față spre ușă
+        // Poziția playerului în casă: dacă există salvare, o folosim
+        if (SaveManager.hasSavedGameLevel3()) {
+            Object[] salvare = SaveManager.loadNivel3Progress();
+            boolean isInCasa = (boolean) salvare[4];
+            int casaX = (int) salvare[5];
+            int casaY = (int) salvare[6];
+            if (isInCasa) {
+                player.setPosition(casaX, casaY);
+                player.setHealth(((Player) salvare[0]).getHealth()); // restaurăm și viața
+            } else {
+                player.setPosition(16 * tileSize, 26 * tileSize); // fallback default
+            }
+        } else {
+            player.setPosition(16 * tileSize, 26 * tileSize); // poziție standard
+        }
 
-        // ✅ Limităm deplasarea la dimensiunile hărții din interior
+        player.setDirection("up");
         player.setMapSize(tileLayer[0].length * tileSize, tileLayer.length * tileSize);
 
-        setFocusable(true);
-        addKeyListener(new Keyboard(player, null, null, this, tileSize));
         setPreferredSize(new Dimension(960, 960));
+        setMaximumSize(new Dimension(960, 960)); // elimină margini
+        setFocusable(true);
+        requestFocusInWindow();
+
+        // Tratăm tasta ESC pentru salvare + revenire la meniu
+        addKeyListener(new java.awt.event.KeyAdapter() {
+            @Override
+            public void keyPressed(java.awt.event.KeyEvent e) {
+                if (e.getKeyCode() == java.awt.event.KeyEvent.VK_ESCAPE) {
+                    int opt = JOptionPane.showConfirmDialog(null, "Vrei să salvezi și să revii la meniu?", "Salvare", JOptionPane.YES_NO_OPTION);
+                    if (opt == JOptionPane.YES_OPTION) {
+                        java.util.ArrayList<int[]> inimiColectate = new java.util.ArrayList<>(SaveManager.loadCollectedNivel3Hearts());
+                        java.util.ArrayList<FinalBoss> bossList = new java.util.ArrayList<>(SaveManager.loadFinalBosses());
+
+                        SaveManager.saveNivel3Progress(
+                                player,
+                                bossList,
+                                inimiColectate,
+                                Player.hasKey(),
+                                true,
+                                player.getX(),
+                                player.getY()
+                        );
+
+                        Window w = SwingUtilities.getWindowAncestor(GameNivel3Casa.this);
+                        if (w != null) w.dispose();
+                        new MainMenu();
+                    }
+                }
+            }
+        });
+
+        addKeyListener(new Keyboard(player, null, null, null, this, tileSize));
 
         timer = new Timer(100, e -> {
-            checkExit(); // verificăm dacă a ieșit din casă
+            checkExit();
             repaint();
         });
         timer.start();
     }
 
-    // ✅ Revenire la hartă cu aceeași instanță Player
     private void checkExit() {
-        // presupunem că OBSTACOLE.get(2) este zona de ieșire (ușa)
         Rectangle exitRect = CollisionNivel3Casa.OBSTACOLE.get(2).getBounds();
         if (exitRect.intersects(player.getBounds())) {
             timer.stop();
 
+            // Salvăm playerul înainte de ieșire
+            player.setPosition(returnX, returnY + 2 * tileSize);
+
+            // Creăm un nou GameNivel3 ca în MainMenu
             SwingUtilities.invokeLater(() -> {
-                JFrame frame = (JFrame) SwingUtilities.getWindowAncestor(this);
-                if (frame != null) {
-                    frame.getContentPane().removeAll();
+                JFrame frame = new JFrame("Nivel 3");
+                frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-                    // ✅ repoziționare corectă sub casă
-                    player.setPosition(returnX, returnY + 2 * tileSize);
-                    GameNivel3 lvl3 = new GameNivel3(player);
-                    lvl3.setPreferredSize(new Dimension(768, 790));
-                    lvl3.setFocusable(true);
-                    lvl3.requestFocusInWindow();
+                GameNivel3 lvl3 = new GameNivel3(player);
+                lvl3.setPreferredSize(new Dimension(768, 790));
+                lvl3.setMaximumSize(new Dimension(768, 790));
+                lvl3.setMinimumSize(new Dimension(768, 790));
 
-                    frame.setContentPane(lvl3);
-                    frame.pack();
-                    frame.setLocationRelativeTo(null);
-                    frame.revalidate();
-                    frame.repaint();
-                }
+                frame.setContentPane(lvl3);
+                frame.setResizable(false);
+                frame.pack();
+                frame.setSize(768, 790); // elimină marginile
+                frame.setLocationRelativeTo(null);
+                frame.setVisible(true);
+                lvl3.requestFocusInWindow();
+
+                // Închidem complet fereastra curentă
+                Window old = SwingUtilities.getWindowAncestor(GameNivel3Casa.this);
+                if (old != null) old.dispose();
             });
         }
     }
 
-    // === Încărcare tiles din fișiere ===
     private void loadTiles() {
         try {
             loadTilesFromSheet("tileset_casa_nivel3/Inside_A2.png", 1, 16, tileSize);
@@ -108,26 +160,38 @@ public class GameNivel3Casa extends JPanel {
         }
     }
 
-    // === Încarcă sprite-ul prințesei ===
     private void loadPrincess() {
         try {
             princessSprite = ImageIO.read(new File("printesa/$princess.png"));
-            princessFrame = princessSprite.getSubimage(4, 0, 24, 72); // frame 24x72
+            princessFrame = princessSprite.getSubimage(4, 0, 24, 72);
         } catch (Exception e) {
             System.err.println("Eroare la încărcarea sprite-ului prințesei: " + e.getMessage());
         }
     }
 
-    // === Redesenare ecran ===
+    public Rectangle getPrincessBounds() {
+        return new Rectangle(princessX + 5, princessY + 10, 10, 10);
+    }
+
+    public boolean hasKey() { return hasKey; }
+
+    public void pickUpKey() {
+        if (!hasKey) {
+            hasKey = true;
+            Player.setHasKey(true);
+            showKeyMessage = true;
+            keyMessageStartTime = System.currentTimeMillis();
+        }
+    }
+
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
-
         Graphics2D g2d = (Graphics2D) g.create();
+
         int playerX = player.getX();
         int playerY = player.getY();
 
-        // 🧭 Cameră centrată pe player, dar limitată la dimensiunea hărții
         int mapWidthPixels = tileLayer[0].length * tileSize;
         int mapHeightPixels = tileLayer.length * tileSize;
         int maxCameraX = Math.max(0, mapWidthPixels - getWidth());
@@ -152,13 +216,20 @@ public class GameNivel3Casa extends JPanel {
             }
         }
 
-        // === Desenează prințesa ===
-        if (princessFrame != null) {
-            g2d.drawImage(princessFrame, princessX, princessY, null);
+        if (princessFrame != null) g2d.drawImage(princessFrame, princessX, princessY, null);
+        player.draw(g2d);
+
+        if (showKeyMessage) {
+            long elapsed = System.currentTimeMillis() - keyMessageStartTime;
+            if (elapsed < 3000) {
+                g2d.setColor(Color.YELLOW);
+                g2d.setFont(new Font("Arial", Font.BOLD, 24));
+                g2d.drawString("Ai luat cheia!", player.getX() - 20, player.getY() - 10);
+            } else {
+                showKeyMessage = false;
+            }
         }
 
-        // === Desenează player-ul ===
-        player.draw(g2d);
         g2d.dispose();
     }
 
@@ -168,11 +239,14 @@ public class GameNivel3Casa extends JPanel {
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
             Player player = new Player();
-            player.setPosition(500, 400); // test: poziție fictivă în afara casei
+            player.setPosition(500, 400);
 
             GameNivel3Casa panel = new GameNivel3Casa(player, 500, 400);
             panel.setPreferredSize(new Dimension(960, 960));
+            panel.setMaximumSize(new Dimension(960, 960));
+
             frame.setContentPane(panel);
+            frame.setResizable(false); // fix final pentru margini
             frame.pack();
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);

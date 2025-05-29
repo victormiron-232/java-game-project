@@ -5,7 +5,10 @@ import java.io.File;
 import java.io.IOException;
 
 public class Player {
+    // === Poziția pe hartă ===
     private int x = 10, y = 70;
+
+    // === Sprite-uri ===
     private BufferedImage idleDown, idleUp, idleLeft, idleRight;
     private BufferedImage walkDownFrame1, walkDownFrame4;
     private BufferedImage walkUpFrame1, walkUpFrame4;
@@ -13,24 +16,34 @@ public class Player {
     private BufferedImage walkRightFrame1, walkRightFrame4;
     private BufferedImage attackRightFrame, attackLeftFrame;
     private BufferedImage currentFrame;
+
+    // === Animație ===
     private long lastFrameChangeTime;
     private int animationPhase = 0;
-    private boolean isMoving = false, isAttacking = false;
+    private boolean isMoving = false;
+    private boolean isAttacking = false;
     private String currentDirection = "right";
 
-    // viaţă
+    // === Viață ===
     private final int maxHealth = 10;
     private int health = maxHealth;
 
-    // ✅ Adăugat: dimensiuni hartă pentru a limita mișcarea
+    // === Cheie colectată ===
+    private static boolean hasKey = false;
+    public static void setHasKey(boolean value) { hasKey = value; }
+    public static boolean hasKey() { return hasKey; }
+
+    // === Dimensiunea hărții (pentru limitarea mișcării) ===
     private int mapWidth = Integer.MAX_VALUE;
     private int mapHeight = Integer.MAX_VALUE;
 
+    // === Constructor ===
     public Player() {
         loadSprites();
         currentFrame = idleRight;
     }
 
+    // === Încarcă toate sprite-urile ===
     private void loadSprites() {
         try {
             BufferedImage sheet;
@@ -59,7 +72,6 @@ public class Player {
 
             sheet = ImageIO.read(new File("player/Char_atk_right.png"));
             attackRightFrame = sheet.getSubimage(32, 0, 16, 18);
-
             sheet = ImageIO.read(new File("player/Char_atk_left.png"));
             attackLeftFrame = sheet.getSubimage(32, 0, 16, 18);
 
@@ -69,30 +81,31 @@ public class Player {
         }
     }
 
+    // === Mișcare în jos ===
     public void moveDown() {
-        // ✅ Previne ieșirea în jos
         if (y + 32 < mapHeight) y += 16;
         startMoving("down");
     }
 
+    // === Mișcare în sus ===
     public void moveUp() {
-        // ✅ Previne ieșirea în sus
         if (y > 0) y -= 16;
         startMoving("up");
     }
 
+    // === Mișcare în stânga ===
     public void moveLeft() {
-        // ✅ Previne ieșirea în stânga
         if (x > 0) x -= 16;
         startMoving("left");
     }
 
+    // === Mișcare în dreapta ===
     public void moveRight() {
-        // ✅ Previne ieșirea în dreapta
         if (x + 32 < mapWidth) x += 16;
         startMoving("right");
     }
 
+    // === Pornește animația de mers ===
     private void startMoving(String direction) {
         if (!isMoving) animationPhase = 1;
         isMoving = true;
@@ -100,6 +113,7 @@ public class Player {
         updateAnimation();
     }
 
+    // === Începe atacul ===
     public void startAttack() {
         isAttacking = true;
         switch (currentDirection) {
@@ -112,21 +126,20 @@ public class Player {
         }
     }
 
+    // === Oprește atacul ===
     public void stopAttack() {
         isAttacking = false;
         animationPhase = 0;
         setIdleFrame();
     }
 
+    // === Actualizează animația în funcție de stare ===
     private void updateAnimation() {
         if (isAttacking) {
-            if (currentDirection.equals("left")) {
-                currentFrame = attackLeftFrame;
-            } else {
-                currentFrame = attackRightFrame;
-            }
+            currentFrame = currentDirection.equals("left") ? attackLeftFrame : attackRightFrame;
             return;
         }
+
         long now = System.currentTimeMillis();
         if (now - lastFrameChangeTime > 200) {
             if (isMoving) {
@@ -142,6 +155,7 @@ public class Player {
         }
     }
 
+    // === Setează sprite idle ===
     private void setIdleFrame() {
         switch (currentDirection) {
             case "down" -> currentFrame = idleDown;
@@ -151,6 +165,7 @@ public class Player {
         }
     }
 
+    // === Sprite pentru prima fază de mers ===
     private void setWalkingFrame1() {
         switch (currentDirection) {
             case "down" -> currentFrame = walkDownFrame1;
@@ -160,6 +175,7 @@ public class Player {
         }
     }
 
+    // === Sprite pentru a doua fază de mers ===
     private void setWalkingFrame4() {
         switch (currentDirection) {
             case "down" -> currentFrame = walkDownFrame4;
@@ -169,24 +185,30 @@ public class Player {
         }
     }
 
+    // === Oprește mișcarea ===
     public void stopMoving() {
         isMoving = false;
         animationPhase = 0;
         setIdleFrame();
     }
 
+    // === Aplică damage jucătorului ===
     public void takeDamage(int dmg) {
         health -= dmg;
         if (health < 0) health = 0;
     }
 
+    // === Verifică dacă e în viață ===
     public boolean isAlive() { return health > 0; }
+
+    // === Reface viața complet ===
     public void restoreHealth() { health = maxHealth; }
 
+    // === Desenează jucătorul + bara de viață ===
     public void draw(Graphics g) {
         if (currentFrame == null) return;
 
-        // health bar
+        // Bara de viață
         int barWidth = 32, barHeight = 4;
         g.setColor(Color.RED);
         g.fillRect(x, y - 6, barWidth, barHeight);
@@ -194,7 +216,6 @@ public class Player {
         int hpWidth = (int)((health / (float)maxHealth) * barWidth);
         g.fillRect(x, y - 6, hpWidth, barHeight);
 
-        // desen personaj
         if (isAttacking) {
             int w = currentFrame.getWidth(), h = currentFrame.getHeight();
             g.drawImage(currentFrame, x, y - 1, x + w * 2, y - 1 + h * 2, 0, 0, w, h, null);
@@ -203,30 +224,33 @@ public class Player {
         }
     }
 
+    // === Coliziune ===
     public Rectangle getBounds() { return new Rectangle(x, y, 32, 32); }
 
+    // === Getteri / Setteri ===
     public int getX() { return x; }
     public int getY() { return y; }
     public int getHealth() { return health; }
-
-    public void setX(int x) { this.x = x;}
+    public void setX(int x) { this.x = x; }
     public void setY(int y) { this.y = y; }
     public void setHealth(int health) { this.health = health; }
-
     public void setPosition(int x, int y) {
-        // ⛔ Poate fi folosită de inițializare, deci fără limitări aici
         this.x = x;
         this.y = y;
     }
-
     public void setDirection(String dir) {
         currentDirection = dir;
         stopMoving();
     }
+    public String getDirection() { return currentDirection; }
 
-    // ✅ Metodă nouă: se apelează din Game pentru a seta dimensiunea hărții curente
+    // === Setează dimensiunile hărții (pentru coliziuni) ===
     public void setMapSize(int width, int height) {
         this.mapWidth = width;
         this.mapHeight = height;
     }
+
+    // === Returnează dimensiunile hărții ===
+    public int getMapWidth() { return mapWidth; }
+    public int getMapHeight() { return mapHeight; }
 }
